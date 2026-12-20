@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blocked — Nirvana Shield</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .panel {
+      max-width: 520px;
+      width: 100%;
+      padding: 26px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+    }
+    .panel.focus-mode {
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      background: rgba(244, 63, 94, 0.16);
+      color: #fecdd3;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+    }
+    .badge.focus-mode {
+      background: rgba(168, 85, 247, 0.18);
+      color: #f3e8ff;
+      border-color: rgba(168, 85, 247, 0.45);
+    }
+    h1 {
+      margin: 0 0 8px 0;
+      font-size: 22px;
+    }
+    .url-box {
+      margin: 14px 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: #0a101d;
+      border: 1px solid var(--border-subtle);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div id="blockPanel" class="panel">
+    <div id="blockBadge" class="badge">NIRVANA PHISHING SHIELD</div>
+    <h1 id="blockTitle">Unsafe Website Blocked</h1>
+    <p id="blockReason" class="muted"></p>
+    <div id="blockUrl" class="url-box"></div>
+    <div class="row">
+      <button id="goBackBtn" type="button" class="btn btn-primary">Go Back Safely</button>
+      <button id="proceedBtn" type="button" class="btn">Proceed Once</button>
+    </div>
+  </div>
+  <script src="blocked.js"></script>
+</body>
+</html>

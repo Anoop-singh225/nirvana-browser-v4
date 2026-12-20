@@ -1,0 +1,10 @@
+# Optional full Mozilla Gecko Artifact Build configuration (for cloud runners)
+ac_add_options --enable-application=browser
+ac_add_options --enable-artifact-builds
+ac_add_options --with-app-name=nirvana
+ac_add_options --with-app-basename=NirvanaBrowser
+ac_add_options --with-branding=browser/branding/unofficial
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --disable-tests
+ac_add_options --enable-release

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nirvana New Tab</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 20px 40px 20px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 52px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 46px;
+      letter-spacing: 6px;
+      background: linear-gradient(90deg, #50e3c2, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand p {
+      margin: 6px 0 0 0;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .search-shell {
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: #0d1424;
+      border: 1px solid rgba(80, 227, 194, 0.35);
+      max-width: 680px;
+      margin: 0 auto 24px auto;
+    }
+    .search-shell input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      padding: 10px 16px;
+      outline: none;
+    }
+    .search-shell button {
+      border-radius: 999px;
+      padding: 10px 20px;
+    }
+    .dial-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+      gap: 12px;
+      max-width: 740px;
+      margin: 0 auto 24px auto;
+    }
+    .dial-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 10px;
+      border-radius: 14px;
+      background: rgba(15, 22, 38, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .dial-tile:hover {
+      border-color: rgba(80, 227, 194, 0.55);
+      transform: translateY(-2px);
+    }
+    .dial-icon {
+      font-size: 20px;
+    }
+    #resultsArea {
+      max-width: 780px;
+      margin: 18px auto 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .res-link {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+    .res-link:hover {
+      text-decoration: underline;
+    }
+    .res-url {
+      font-size: 11px;
+      color: #6ee7b7;
+      margin: 2px 0 4px 0;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starCanvas"></canvas>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="row">
+        <span id="workspacePill" class="pill">📚 Study</span>
+        <span class="pill" style="border-color:rgba(168,85,247,0.45); color:#e9d5ff;">v4.0 · Native Google Sign-In Ready</span>
+      </div>
+      <div class="row">
+        <span id="shieldPill" class="pill">🛡️ 0 blocked · 0 cleaned</span>
+        <button id="openSidebarBtn" type="button" class="btn btn-purple">✨ Nirvana AI</button>
+      </div>
+    </div>
+
+    <div class="brand">
+      <h1>NIRVANA</h1>
+      <p>Zero-Bloat Hybrid Intelligence Browser</p>
+    </div>
+
+    <form id="searchForm" class="search-shell">
+      <input id="searchInput" type="text" placeholder="Search with Nirvana Rich Search or enter URL..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+
+    <div id="dialGrid" class="dial-grid"></div>
+
+    <div id="pinnedWrap" class="card hidden" style="max-width:740px; margin:0 auto;">
+      <div class="row between" style="margin-bottom:8px;">
+        <span id="pinnedTitle" style="font-size:12px; font-weight:700; color:var(--accent);">Pinned Workspace Tabs</span>
+      </div>
+      <div id="pinnedRow" class="row" style="flex-wrap:wrap;"></div>
+    </div>
+
+    <div id="resultsArea"></div>
+  </div>
+  <script src="shared/privacy_core.js"></script>
+  <script src="newtab.js"></script>
+</body>
+</html>

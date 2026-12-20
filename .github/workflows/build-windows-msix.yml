@@ -1,0 +1,157 @@
+name: Build Nirvana Browser v4.0 (Standalone Gecko MSIX & Portable)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'MSIX package version (4-part, e.g. 4.0.0.0)'
+        required: false
+        default: '4.0.0.0'
+      publisher:
+        description: 'Microsoft Partner Center Publisher CN=...'
+        required: false
+        default: 'CN=YOUR_PARTNER_CENTER_PUBLISHER_ID'
+
+jobs:
+  build-windows-msix:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow for icon asset generation
+        run: python -m pip install --upgrade pillow
+
+      - name: Build extension targets, assets, and Gecko XPI
+        run: |
+          node scripts/build-targets.js
+          python scripts/generate_assets.py
+          python scripts/package-xpi.py
+
+      - name: Run automated verification suite
+        run: node tests/test_nirvana_gecko.js
+
+      - name: Download & extract official Gecko runtime (on cloud runner only)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path "release/tmp" | Out-Null
+          New-Item -ItemType Directory -Force -Path "release/msix-staging/gecko" | Out-Null
+
+          $installer = "release/tmp/gecko-setup.exe"
+          $url = "https://download.mozilla.org/?product=firefox-devedition-latest-ssl&os=win64&lang=en-US"
+          Write-Host "[CLOUD] Downloading Gecko runtime from $url ..."
+          Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
+
+          7z x $installer -o"release/tmp/extracted" -y | Out-Null
+          if (-not (Test-Path "release/tmp/extracted/core/firefox.exe")) {
+            throw "Extracted Gecko core/firefox.exe not found!"
+          }
+
+          Copy-Item -Recurse -Force "release/tmp/extracted/core/*" "release/msix-staging/gecko/"
+
+          # Strip unneeded updater / maintenance / crashreporter bloat (Store handles updates)
+          $bloatFiles = @(
+            "release/msix-staging/gecko/updater.exe",
+            "release/msix-staging/gecko/updater.ini",
+            "release/msix-staging/gecko/maintenanceservice.exe",
+            "release/msix-staging/gecko/maintenanceservice_installer.exe",
+            "release/msix-staging/gecko/crashreporter.exe",
+            "release/msix-staging/gecko/crashreporter.ini",
+            "release/msix-staging/gecko/minidump-analyzer.exe",
+            "release/msix-staging/gecko/default-browser-agent.exe"
+          )
+          foreach ($f in $bloatFiles) {
+            if (Test-Path $f) { Remove-Item -Force $f }
+          }
+
+      - name: Inject Nirvana AutoConfig, Policies & Profile Template
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = "release/msix-staging"
+          $pkgVersion = if ("${{ github.event.inputs.version }}") { "${{ github.event.inputs.version }}" } else { "4.0.0.0" }
+          $pkgPublisher = if ("${{ github.event.inputs.publisher }}") { "${{ github.event.inputs.publisher }}" } else { "CN=YOUR_PARTNER_CENTER_PUBLISHER_ID" }
+
+          New-Item -ItemType Directory -Force -Path "$stage/gecko/defaults/pref" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/gecko/distribution" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/nirvana-profile-template/chrome" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/nirvana-profile-template/extensions" | Out-Null
+          New-Item -ItemType Directory -Force -Path "$stage/Assets" | Out-Null
+
+          Copy-Item -Force "gecko-config/autoconfig/autoconfig.js" "$stage/gecko/defaults/pref/autoconfig.js"
+          Copy-Item -Force "gecko-config/autoconfig/nirvana.cfg" "$stage/gecko/nirvana.cfg"
+          Copy-Item -Force "gecko-config/policies/policies.json" "$stage/gecko/distribution/policies.json"
+
+          Copy-Item -Force "gecko-config/prefs/user.js" "$stage/nirvana-profile-template/user.js"
+          Copy-Item -Force "gecko-config/chrome/userChrome.css" "$stage/nirvana-profile-template/chrome/userChrome.css"
+          Copy-Item -Force "dist/nirvana-core@nirvanabrowser.app.xpi" "$stage/nirvana-profile-template/extensions/nirvana-core@nirvanabrowser.app.xpi"
+          Set-Content -Path "$stage/nirvana-profile-template/nirvana_version.txt" -Value $pkgVersion -NoNewline
+
+          Copy-Item -Force "branding/nirvana/Assets/*.png" "$stage/Assets/"
+          Copy-Item -Force "branding/nirvana/branding.ftl" "$stage/branding.ftl"
+          Copy-Item -Force "LICENSE" "$stage/LICENSE"
+          Copy-Item -Force "ATTRIBUTION.md" "$stage/ATTRIBUTION.md"
+
+          $manifest = Get-Content "branding/nirvana/AppXManifest.xml" -Raw
+          $manifest = $manifest -replace 'Version="[^"]+"', "Version=`"$pkgVersion`""
+          $manifest = $manifest -replace 'Publisher="[^"]+"', "Publisher=`"$pkgPublisher`""
+          Set-Content -Path "$stage/AppxManifest.xml" -Value $manifest -Encoding UTF8
+
+      - name: Compile native NirvanaBrowser.exe launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) {
+            throw "csc.exe not found at $csc"
+          }
+          & $csc /nologo /target:winexe /optimize+ /win32icon:branding\nirvana\nirvana.ico /out:release\msix-staging\NirvanaBrowser.exe /reference:System.Windows.Forms.dll launcher\NirvanaLauncher.cs
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to compile NirvanaBrowser.exe"
+          }
+
+      - name: Pack Microsoft Store MSIX & Portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "makeappx.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\makeappx\.exe$' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+
+          if (-not $makeappx) {
+            throw "Windows SDK makeappx.exe not found on runner."
+          }
+
+          Write-Host "[MSIX] Packing with $makeappx"
+          & $makeappx pack /d "release/msix-staging" /p "release/NirvanaBrowser-x64.msix" /o
+          if ($LASTEXITCODE -ne 0) {
+            throw "makeappx pack failed!"
+          }
+
+          Compress-Archive -Path "release/msix-staging/*" -DestinationPath "release/NirvanaBrowser-x64-Portable.zip" -Force
+          Compress-Archive -Path "dist/edge-chrome/*" -DestinationPath "release/nirvana-v4-edge-chrome.zip" -Force
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NirvanaBrowser-v4-Windows-x64
+          path: |
+            release/NirvanaBrowser-x64.msix
+            release/NirvanaBrowser-x64-Portable.zip
+            dist/nirvana-core@nirvanabrowser.app.xpi
+            release/nirvana-v4-edge-chrome.zip

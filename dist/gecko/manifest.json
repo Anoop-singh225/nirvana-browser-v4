@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Nirvana Browser v4 Core",
+  "version": "4.0.0",
+  "description": "Zero-bloat Nirvana AI, Rich Search, Privacy Shield, Workspaces, Deep Focus & Encrypted Vault on Gecko.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "nirvana-core@nirvanabrowser.app",
+      "strict_min_version": "128.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon.svg",
+    "48": "icons/icon.svg",
+    "128": "icons/icon.svg"
+  },
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "storage",
+    "scripting",
+    "alarms",
+    "webRequest",
+    "webRequestBlocking"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "shared/privacy_core.js",
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Nirvana Control Center",
+    "default_icon": "icons/icon.svg"
+  },
+  "sidebar_action": {
+    "default_panel": "sidebar.html",
+    "default_title": "Nirvana AI Sidekick",
+    "default_icon": "icons/icon.svg"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "blocked.html",
+        "blocked.js",
+        "styles.css"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}

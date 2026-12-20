@@ -1,0 +1,32 @@
+/* Nirvana Browser v4.0 — Gecko Chrome Theme */
+:root {
+  --nirvana-bg: #070b14;
+  --nirvana-surface: #0f1626;
+  --nirvana-accent: #50e3c2;
+  --nirvana-purple: #a855f7;
+}
+
+#navigator-toolbox {
+  background-color: var(--nirvana-bg) !important;
+  border-bottom: 1px solid rgba(80, 227, 194, 0.28) !important;
+}
+
+#nav-bar {
+  background-color: var(--nirvana-surface) !important;
+}
+
+#urlbar-background {
+  background-color: #0a101d !important;
+  border: 1px solid rgba(80, 227, 194, 0.35) !important;
+  border-radius: 12px !important;
+}
+
+.tab-background[selected="true"] {
+  background: linear-gradient(135deg, rgba(80, 227, 194, 0.18), rgba(168, 85, 247, 0.16)) !important;
+  border: 1px solid rgba(80, 227, 194, 0.45) !important;
+}
+
+#sidebar-box {
+  background-color: var(--nirvana-bg) !important;
+  border-left: 1px solid rgba(80, 227, 194, 0.22) !important;
+}

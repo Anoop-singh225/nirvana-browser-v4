@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nirvana Control Center</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      width: 340px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .vault-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: #0a101d;
+      border: 1px solid var(--border-subtle);
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .timer-display {
+      font-family: Consolas, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="row between">
+    <div class="row">
+      <strong style="color:var(--accent); font-size:14px;">NIRVANA v4.0</strong>
+      <span class="muted">Control Center</span>
+    </div>
+    <button id="openSidebarBtn" type="button" class="btn btn-purple" style="padding:5px 8px;">✨ AI</button>
+  </div>
+
+  <div class="panel-tabs">
+    <button id="navShield" type="button" class="btn btn-active">Shield</button>
+    <button id="navVault" type="button" class="btn">🔐 Vault</button>
+    <button id="navSettings" type="button" class="btn">⚙ Backend</button>
+  </div>
+
+  <section id="secShield" style="display:flex; flex-direction:column; gap:8px;">
+    <div class="card card-accent">
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div class="stat-box">
+          <div id="statAds" class="stat-val">0</div>
+          <div class="stat-label">Ads / Trackers</div>
+        </div>
+        <div class="stat-box">
+          <div id="statParams" class="stat-val" style="color:#c084fc;">0</div>
+          <div class="stat-label">URLs Cleaned</div>
+        </div>
+        <div class="stat-box">
+          <div id="statPhish" class="stat-val" style="color:#fda4af;">0</div>
+          <div class="stat-label">Phishing Blocked</div>
+        </div>
+        <div class="stat-box">
+          <div id="statSlept" class="stat-val" style="color:#7dd3fc;">0</div>
+          <div class="stat-label">Tabs Slept</div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:7px;">
+        <button id="toggleAdblockBtn" type="button" class="btn btn-primary" style="font-size:11px; padding:6px;">Ads: ON</button>
+        <button id="toggleStripBtn" type="button" class="btn btn-purple" style="font-size:11px; padding:6px;">URLs: ON</button>
+        <button id="togglePhishBtn" type="button" class="btn btn-primary" style="font-size:11px; padding:6px;">Phish: ON</button>
+      </div>
+
+      <div class="grid-2">
+        <button id="pauseSiteBtn" type="button" class="btn">Pause This Site</button>
+        <button id="sleepTabsBtn" type="button" class="btn">🧹 Sleep Tabs</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:6px;">
+        <span style="font-size:12px; font-weight:700;">Workspaces</span>
+        <button id="pinTabBtn" type="button" class="btn btn-primary" style="padding:3px 7px; font-size:11px;">📌 Pin Tab</button>
+      </div>
+      <div id="workspaceGrid" class="grid-2"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:6px;">
+        <span style="font-size:12px; font-weight:700; color:#fda4af;">🍅 Deep Focus 2.0</span>
+        <span id="focusStats" class="muted">0 done · 0m</span>
+      </div>
+      <div class="row between" style="margin-bottom:6px;">
+        <div id="focusTimer" class="timer-display">25:00</div>
+        <div class="row" style="gap:4px;">
+          <button type="button" class="btn focus-preset" data-mins="15" style="padding:4px 7px;">15m</button>
+          <button type="button" class="btn focus-preset btn-active" data-mins="25" style="padding:4px 7px;">25m</button>
+          <button type="button" class="btn focus-preset" data-mins="50" style="padding:4px 7px;">50m</button>
+        </div>
+      </div>
+      <button id="focusToggleBtn" type="button" class="btn btn-danger" style="width:100%;">▶ Start Focus</button>
+    </div>
+  </section>
+
+  <section id="secVault" class="card hidden" style="display:flex; flex-direction:column; gap:8px;">
+    <div class="muted">Zero-knowledge local encryption (Web Crypto PBKDF2 + AES-256-GCM). Master password is never stored.</div>
+    <input id="vaultMasterInput" class="input" type="password" placeholder="Master Password" />
+    <div class="grid-2">
+      <button id="vaultUnlockBtn" type="button" class="btn btn-primary">Unlock Vault</button>
+      <button id="vaultLockBtn" type="button" class="btn">Lock</button>
+    </div>
+    <div id="vaultStatus" class="muted">Vault is locked.</div>
+    <div id="vaultUnlockedArea" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+      <input id="vaultTitleInput" class="input" type="text" placeholder="Title (e.g. Groq API Key)" />
+      <input id="vaultSecretInput" class="input" type="password" placeholder="Secret value..." />
+      <button id="vaultSaveBtn" type="button" class="btn btn-purple">Encrypt &amp; Save</button>
+      <div id="vaultList"></div>
+    </div>
+  </section>
+
+  <section id="secSettings" class="card hidden" style="display:flex; flex-direction:column; gap:8px;">
+    <div class="muted">Switch seamlessly from local FastAPI to your Cloudflare Workers Edge URL when ready.</div>
+    <label class="muted" for="cfgApiBase">Backend API Base URL</label>
+    <input id="cfgApiBase" class="input" type="text" placeholder="http://127.0.0.1:8888" />
+    <label class="muted" for="cfgByokProvider">Optional BYOK Provider (Zero Server Cost)</label>
+    <select id="cfgByokProvider" class="select">
+      <option value="">None (Use Backend)</option>
+      <option value="groq">Groq (Free Tier)</option>
+      <option value="gemini">Google Gemini (Free Tier)</option>
+    </select>
+    <input id="cfgByokKey" class="input" type="password" placeholder="Optional API key..." />
+    <button id="saveSettingsBtn" type="button" class="btn btn-primary">Save Backend Settings</button>
+    <div id="settingsStatus" class="muted"></div>
+  </section>
+
+  <script src="shared/privacy_core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

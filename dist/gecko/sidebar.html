@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nirvana AI Sidebar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+    }
+    .tab-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
+    }
+    #tldrOutput, #ajiOutput {
+      min-height: 110px;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+    .clip-card {
+      padding: 9px;
+      border-radius: 10px;
+      background: #0a101d;
+      border: 1px solid var(--border-subtle);
+      margin-top: 7px;
+    }
+  </style>
+</head>
+<body>
+  <div class="row between">
+    <strong style="color:var(--accent); font-size:14px;">Nirvana AI Sidekick</strong>
+    <span id="backendBadge" class="muted">Local / Cloud Ready</span>
+  </div>
+
+  <div class="tab-strip">
+    <button id="tabTldr" type="button" class="btn btn-active">✨ TL;DR</button>
+    <button id="tabAji" type="button" class="btn">🤖 Aji 3</button>
+    <button id="tabClips" type="button" class="btn">📌 Clips</button>
+  </div>
+
+  <section id="paneTldr" class="card card-accent" style="display:flex; flex-direction:column; gap:9px;">
+    <div class="muted">Summarizes the active tab into 3 sharp Markdown bullet points.</div>
+    <button id="runTldrBtn" type="button" class="btn btn-primary">✨ Summarize Current Page</button>
+    <div id="tldrOutput" class="card" style="background:#0a101d;">
+      <span class="muted">Click Summarize to read this page.</span>
+    </div>
+  </section>
+
+  <section id="paneAji" class="card hidden" style="display:flex; flex-direction:column; gap:9px;">
+    <div class="muted">Ask anything about the page you are reading.</div>
+    <textarea id="ajiPrompt" class="textarea" rows="3" placeholder="Explain this section simply..."></textarea>
+    <button id="runAjiBtn" type="button" class="btn btn-purple">Ask Aji 3</button>
+    <div id="ajiOutput" class="card" style="background:#0a101d;">
+      <span class="muted">Aji 3 is ready.</span>
+    </div>
+  </section>
+
+  <section id="paneClips" class="card hidden" style="display:flex; flex-direction:column; gap:8px;">
+    <div class="grid-2">
+      <button id="clipCaptureBtn" type="button" class="btn btn-primary">📌 Clip Active Page</button>
+      <button id="clipExportBtn" type="button" class="btn">⬇ Export MD</button>
+    </div>
+    <input id="clipNoteInput" class="input" type="text" placeholder="Optional takeaway note..." />
+    <input id="clipFilterInput" class="input" type="text" placeholder="Filter saved clips..." />
+    <div id="clipsList"></div>
+  </section>
+
+  <script src="shared/privacy_core.js"></script>
+  <script src="sidebar.js"></script>
+</body>
+</html>
