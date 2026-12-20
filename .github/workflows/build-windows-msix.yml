@@ -106,10 +106,12 @@ jobs:
           Copy-Item -Force "LICENSE" "$stage/LICENSE"
           Copy-Item -Force "ATTRIBUTION.md" "$stage/ATTRIBUTION.md"
 
-          $manifest = Get-Content "branding/nirvana/AppXManifest.xml" -Raw
-          $manifest = $manifest -replace 'Version="[^"]+"', "Version=`"$pkgVersion`""
-          $manifest = $manifest -replace 'Publisher="[^"]+"', "Publisher=`"$pkgPublisher`""
-          Set-Content -Path "$stage/AppxManifest.xml" -Value $manifest -Encoding UTF8
+          [xml]$manifestDoc = Get-Content "branding/nirvana/AppXManifest.xml" -Raw
+          $manifestDoc.Package.Identity.Version = $pkgVersion
+          $manifestDoc.Package.Identity.Publisher = $pkgPublisher
+          $manifestOut = Join-Path (Resolve-Path $stage).Path "AppxManifest.xml"
+          $manifestDoc.Save($manifestOut)
+          Write-Host "[MANIFEST] Wrote valid AppxManifest.xml (Version=$pkgVersion)"
 
       - name: Compile native NirvanaBrowser.exe launcher
         shell: pwsh
@@ -138,9 +140,13 @@ jobs:
           }
 
           Write-Host "[MSIX] Packing with $makeappx"
-          & $makeappx pack /d "release/msix-staging" /p "release/NirvanaBrowser-x64.msix" /o
-          if ($LASTEXITCODE -ne 0) {
-            throw "makeappx pack failed!"
+          $packOut = & $makeappx pack /d "release/msix-staging" /p "release/NirvanaBrowser-x64.msix" /o 2>&1
+          $packExit = $LASTEXITCODE
+          $packOut | ForEach-Object { Write-Host $_ }
+          if ($packExit -ne 0) {
+            $errText = ($packOut | Select-Object -Last 20) -join " | "
+            Write-Host "::error title=makeappx pack failed::$errText"
+            throw "makeappx pack failed with exit code $packExit"
           }
 
           Compress-Archive -Path "release/msix-staging/*" -DestinationPath "release/NirvanaBrowser-x64-Portable.zip" -Force

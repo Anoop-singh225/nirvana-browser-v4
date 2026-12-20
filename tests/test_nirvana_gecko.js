@@ -260,11 +260,20 @@ test('Standalone launcher, AutoConfig, AppXManifest, and cloud MSIX workflow wir
   for (const tok of ['NirvanaBrowser.exe', 'StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png', 'Wide310x150Logo.png', 'Square310x310Logo.png']) {
     assert.ok(manifestXml.includes(tok), 'Missing token in AppXManifest.xml: ' + tok);
   }
+  const xmlCheck =
+    "import sys, xml.etree.ElementTree as ET; " +
+    "ET.parse(sys.argv[1])";
+  execFileSync('python', ['-c', xmlCheck, path.join(ROOT, 'branding', 'nirvana', 'AppXManifest.xml')], { stdio: 'pipe' });
+  const internetIdx = manifestXml.indexOf('<Capability Name="internetClient"');
+  const rescapIdx = manifestXml.indexOf('<rescap:Capability Name="runFullTrust"');
+  assert.ok(internetIdx > 0 && rescapIdx > internetIdx, 'AppXManifest.xml must list internetClient before rescap:Capability runFullTrust');
 
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows-msix.yml'), 'utf8');
   for (const tok of ['makeappx.exe', 'NirvanaBrowser.exe', 'package-xpi.py', 'generate_assets.py', 'NirvanaBrowser-x64.msix', 'NirvanaBrowser-x64-Portable.zip']) {
     assert.ok(workflow.includes(tok), 'Missing token in workflow: ' + tok);
   }
+  assert.ok(!workflow.includes("-replace 'Version="), 'Workflow must not regex-replace Version= across XML');
+  assert.ok(workflow.includes('$manifestDoc.Package.Identity.Version'), 'Workflow must update Identity.Version via XML DOM');
 
   const policies = JSON.parse(fs.readFileSync(path.join(ROOT, 'gecko-config', 'policies', 'policies.json'), 'utf8'));
   assert.strictEqual(policies.policies.DisableAppUpdate, true);
