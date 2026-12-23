@@ -597,7 +597,7 @@ async function streamFromOpenAiCompatible(endpoint, apiKey, model, systemPrompt,
 
 async function callGemini(apiKey, systemPrompt, userPrompt, writer, encoder) {
   const endpoint =
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' +
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' +
     encodeURIComponent(apiKey);
   const res = await fetch(endpoint, {
     method: 'POST',
@@ -713,18 +713,21 @@ async function handleAiStream(request, env, ctx) {
       }
 
       if (env.GROQ_API_KEY && !fullText) {
-        try {
-          fullText = await streamFromOpenAiCompatible(
-            'https://api.groq.com/openai/v1/chat/completions',
-            env.GROQ_API_KEY,
-            'llama-3.3-70b-versatile',
-            prompts.system,
-            prompts.user,
-            writer,
-            encoder
-          );
-        } catch (err) {
-          logJson('error', { event: 'groq_failed', error: err instanceof Error ? err.message : String(err) });
+        const groqModels = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+        for (let i = 0; i < groqModels.length && !fullText; i++) {
+          try {
+            fullText = await streamFromOpenAiCompatible(
+              'https://api.groq.com/openai/v1/chat/completions',
+              env.GROQ_API_KEY,
+              groqModels[i],
+              prompts.system,
+              prompts.user,
+              writer,
+              encoder
+            );
+          } catch (err) {
+            logJson('error', { event: 'groq_failed', model: groqModels[i], error: err instanceof Error ? err.message : String(err) });
+          }
         }
       }
 
@@ -741,7 +744,7 @@ async function handleAiStream(request, env, ctx) {
           fullText = await streamFromOpenAiCompatible(
             'https://openrouter.ai/api/v1/chat/completions',
             env.OPENROUTER_API_KEY,
-            'meta-llama/llama-3.3-70b-instruct:free',
+            'openrouter/free',
             prompts.system,
             prompts.user,
             writer,

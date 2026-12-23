@@ -80,7 +80,7 @@
           Authorization: 'Bearer ' + key,
         },
         body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-20b',
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -96,7 +96,7 @@
 
     if (provider === 'gemini') {
       const endpoint =
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' +
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' +
         encodeURIComponent(key);
       const res = await fetch(endpoint, {
         method: 'POST',
