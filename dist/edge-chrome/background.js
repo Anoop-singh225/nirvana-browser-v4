@@ -273,6 +273,14 @@ function setupTabGuards() {
     if (!navUrl) return;
     tabActivity.set(tabId, Date.now());
 
+    // Always redirect Firefox Home / default blank home to Nirvana Dashboard
+    if (navUrl === 'about:home') {
+      try {
+        await api.tabs.update(tabId, { url: api.runtime.getURL('newtab.html') });
+      } catch (_) {}
+      return;
+    }
+
     // Only redirect in onUpdated when Gecko blocking listener is not already doing it
     if (typeof browser !== 'undefined' && !api.declarativeNetRequest) return;
 
@@ -592,11 +600,26 @@ if (api.alarms && api.alarms.onAlarm) {
   });
 }
 
+async function redirectDefaultHomeTabs() {
+  const nirvanaNewTab = api.runtime.getURL('newtab.html');
+  const tabs = await queryTabs({});
+  for (let i = 0; i < tabs.length; i++) {
+    const t = tabs[i];
+    const u = String((t && t.url) || '');
+    if (t && typeof t.id === 'number' && (u === 'about:home' || u === 'about:newtab' || u === 'about:blank')) {
+      try {
+        await api.tabs.update(t.id, { url: nirvanaNewTab });
+      } catch (_) {}
+    }
+  }
+}
+
 async function init() {
   const state = await getState();
   await syncDnrRuleset(state.settings.adblockEnabled);
   setupGeckoWebRequestBlocking();
   setupTabGuards();
+  await redirectDefaultHomeTabs();
   if (api.alarms && typeof api.alarms.create === 'function') {
     api.alarms.create('nirvana-tab-sleeper', { periodInMinutes: 5 });
   }

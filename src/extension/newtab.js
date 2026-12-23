@@ -6,9 +6,9 @@
 
   const SPEED_DIALS = [
     { name: 'Google', icon: 'G', url: 'https://www.google.com/' },
-    { name: 'Gmail', icon: '✉️', url: 'https://mail.google.com/' },
+    { name: 'Gmail', icon: '✉', url: 'https://mail.google.com/' },
     { name: 'YouTube', icon: '▶', url: 'https://www.youtube.com/' },
-    { name: 'GitHub', icon: 'GH', url: 'https://github.com/' },
+    { name: 'GitHub', icon: '</>', url: 'https://github.com/' },
     { name: 'Gemini', icon: '✦', url: 'https://gemini.google.com/' },
     { name: 'Scholar', icon: '🎓', url: 'https://scholar.google.com/' },
   ];
@@ -206,23 +206,39 @@
     }
   }
 
-  function startStarfield() {
-    const canvas = document.getElementById('starCanvas');
+  function startWireframeOrb() {
+    const canvas = document.getElementById('orbCanvas');
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext('2d');
     let stars = [];
+    let angle = 0;
     let timerId = null;
+
+    const orbNodes = [];
+    const rings = 7;
+    const segs = 12;
+    for (let r = 1; r < rings; r++) {
+      const lat = (r / rings) * Math.PI - Math.PI / 2;
+      for (let s = 0; s < segs; s++) {
+        const lon = (s / segs) * Math.PI * 2;
+        orbNodes.push({
+          x: Math.cos(lat) * Math.cos(lon),
+          y: Math.sin(lat),
+          z: Math.cos(lat) * Math.sin(lon),
+        });
+      }
+    }
 
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
       stars = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 48; i++) {
         stars.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
           r: Math.random() * 1.4 + 0.4,
-          vy: Math.random() * 0.25 + 0.08,
+          vy: Math.random() * 0.22 + 0.05,
         });
       }
     }
@@ -230,7 +246,9 @@
     function tick() {
       if (document.hidden) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = 'rgba(80, 227, 194, 0.35)';
+
+      // Ambient drifting stars
+      ctx.fillStyle = 'rgba(80, 227, 194, 0.28)';
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         s.y += s.vy;
@@ -242,16 +260,71 @@
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      // Lightweight 2D projected rotating wireframe orb behind NIRVANA title
+      angle += 0.012;
+      const cx = canvas.width / 2;
+      const cy = Math.min(canvas.height * 0.43, 310);
+      const radius = Math.min(canvas.width, canvas.height) * 0.22;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const tilt = 0.35;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+
+      const projected = [];
+      for (let i = 0; i < orbNodes.length; i++) {
+        const n = orbNodes[i];
+        const rx = n.x * cosA - n.z * sinA;
+        const rz0 = n.x * sinA + n.z * cosA;
+        const ry = n.y * cosT - rz0 * sinT;
+        const rz = n.y * sinT + rz0 * cosT;
+        const depth = 1 / (2.4 - rz * 0.65);
+        projected.push({
+          px: cx + rx * radius * depth * 2.1,
+          py: cy + ry * radius * depth * 2.1,
+          rz,
+        });
+      }
+
+      ctx.strokeStyle = 'rgba(80, 227, 194, 0.12)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < projected.length; i++) {
+        const a = projected[i];
+        const nextInRing = (i + 1) % segs === 0 ? i - segs + 1 : i + 1;
+        if (nextInRing < projected.length) {
+          const b = projected[nextInRing];
+          ctx.beginPath();
+          ctx.moveTo(a.px, a.py);
+          ctx.lineTo(b.px, b.py);
+          ctx.stroke();
+        }
+        if (i + segs < projected.length) {
+          const c = projected[i + segs];
+          ctx.beginPath();
+          ctx.moveTo(a.px, a.py);
+          ctx.lineTo(c.px, c.py);
+          ctx.stroke();
+        }
+      }
+
+      for (let i = 0; i < projected.length; i++) {
+        const p = projected[i];
+        ctx.fillStyle = p.rz > 0 ? 'rgba(80, 227, 194, 0.45)' : 'rgba(168, 85, 247, 0.22)';
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, p.rz > 0 ? 2.1 : 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     resize();
     window.addEventListener('resize', resize);
-    timerId = setInterval(tick, 60);
+    timerId = setInterval(tick, 50);
     window.addEventListener('beforeunload', () => clearInterval(timerId));
   }
 
   renderSpeedDials();
-  startStarfield();
+  startWireframeOrb();
   sendMsg({ type: 'getState' }).then(renderState);
 
   document.getElementById('searchForm').addEventListener('submit', (e) => {

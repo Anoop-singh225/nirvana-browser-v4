@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'MSIX package version (4-part, e.g. 4.0.0.0)'
+        description: 'MSIX package version (4-part, e.g. 4.0.1.0)'
         required: false
-        default: '4.0.0.0'
+        default: '4.0.1.0'
       publisher:
         description: 'Microsoft Partner Center Publisher CN=...'
         required: false
@@ -78,12 +78,32 @@ jobs:
             if (Test-Path $f) { Remove-Item -Force $f }
           }
 
+          # Rebrand gecko/firefox.exe icon & version metadata with Nirvana branding on cloud runner
+          $rcedit = "release/tmp/rcedit-x64.exe"
+          Write-Host "[BRANDING] Downloading rcedit-x64.exe on cloud runner..."
+          Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $rcedit -UseBasicParsing
+          & $rcedit "release/msix-staging/gecko/firefox.exe" `
+            --set-icon "branding/nirvana/nirvana.ico" `
+            --set-version-string "ProductName" "Nirvana Browser" `
+            --set-version-string "FileDescription" "Nirvana Browser" `
+            --set-version-string "CompanyName" "Anoop Singh"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::rcedit exited with $LASTEXITCODE — keeping extracted binary"
+          }
+
+          # Replace VisualElements PNGs if present
+          $veDir = "release/msix-staging/gecko/browser/VisualElements"
+          if (Test-Path $veDir) {
+            Copy-Item -Force "branding/nirvana/Assets/Square150x150Logo.png" "$veDir/VisualElements_150.png"
+            Copy-Item -Force "branding/nirvana/Assets/Square44x44Logo.png" "$veDir/VisualElements_70.png"
+          }
+
       - name: Inject Nirvana AutoConfig, Policies & Profile Template
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $stage = "release/msix-staging"
-          $pkgVersion = if ("${{ github.event.inputs.version }}") { "${{ github.event.inputs.version }}" } else { "4.0.0.0" }
+          $pkgVersion = if ("${{ github.event.inputs.version }}") { "${{ github.event.inputs.version }}" } else { "4.0.1.0" }
           $pkgPublisher = if ("${{ github.event.inputs.publisher }}") { "${{ github.event.inputs.publisher }}" } else { "CN=YOUR_PARTNER_CENTER_PUBLISHER_ID" }
 
           New-Item -ItemType Directory -Force -Path "$stage/gecko/defaults/pref" | Out-Null
@@ -152,12 +172,17 @@ jobs:
           Compress-Archive -Path "release/msix-staging/*" -DestinationPath "release/NirvanaBrowser-x64-Portable.zip" -Force
           Compress-Archive -Path "dist/edge-chrome/*" -DestinationPath "release/nirvana-v4-edge-chrome.zip" -Force
 
-      - name: Upload Release Artifacts
+      - name: Upload Portable Artifact (~135 MB)
         uses: actions/upload-artifact@v4
         with:
-          name: NirvanaBrowser-v4-Windows-x64
+          name: NirvanaBrowser-Portable-x64
+          path: release/NirvanaBrowser-x64-Portable.zip
+
+      - name: Upload Microsoft Store MSIX Artifact (~135 MB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NirvanaBrowser-MSIX-x64
           path: |
             release/NirvanaBrowser-x64.msix
-            release/NirvanaBrowser-x64-Portable.zip
             dist/nirvana-core@nirvanabrowser.app.xpi
             release/nirvana-v4-edge-chrome.zip

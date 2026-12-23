@@ -255,6 +255,14 @@ test('Standalone launcher, AutoConfig, AppXManifest, and cloud MSIX workflow wir
   const nirvanaCfg = fs.readFileSync(path.join(ROOT, 'gecko-config', 'autoconfig', 'nirvana.cfg'), 'utf8');
   assert.ok(nirvanaCfg.includes('xpinstall.signatures.required'));
   assert.ok(nirvanaCfg.includes('browser.tabs.unloadOnLowMemory'));
+  assert.ok(nirvanaCfg.includes('identity.fxaccounts.enabled'));
+  assert.ok(nirvanaCfg.includes('browser.toolbars.bookmarks.visibility'));
+
+  const newtabHtml = fs.readFileSync(path.join(SRC_EXT, 'newtab.html'), 'utf8');
+  assert.ok(newtabHtml.includes('<link rel="icon"'), 'newtab.html must define Nirvana favicon');
+
+  const bgJs = fs.readFileSync(path.join(SRC_EXT, 'background.js'), 'utf8');
+  assert.ok(bgJs.includes("about:home") && bgJs.includes("newtab.html"), 'background.js must redirect about:home to newtab.html');
 
   const manifestXml = fs.readFileSync(path.join(ROOT, 'branding', 'nirvana', 'AppXManifest.xml'), 'utf8');
   for (const tok of ['NirvanaBrowser.exe', 'StoreLogo.png', 'Square44x44Logo.png', 'Square150x150Logo.png', 'Wide310x150Logo.png', 'Square310x310Logo.png']) {
@@ -269,7 +277,7 @@ test('Standalone launcher, AutoConfig, AppXManifest, and cloud MSIX workflow wir
   assert.ok(internetIdx > 0 && rescapIdx > internetIdx, 'AppXManifest.xml must list internetClient before rescap:Capability runFullTrust');
 
   const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build-windows-msix.yml'), 'utf8');
-  for (const tok of ['makeappx.exe', 'NirvanaBrowser.exe', 'package-xpi.py', 'generate_assets.py', 'NirvanaBrowser-x64.msix', 'NirvanaBrowser-x64-Portable.zip']) {
+  for (const tok of ['makeappx.exe', 'NirvanaBrowser.exe', 'package-xpi.py', 'generate_assets.py', 'NirvanaBrowser-x64.msix', 'NirvanaBrowser-x64-Portable.zip', 'rcedit', 'NirvanaBrowser-Portable-x64', 'NirvanaBrowser-MSIX-x64']) {
     assert.ok(workflow.includes(tok), 'Missing token in workflow: ' + tok);
   }
   assert.ok(!workflow.includes("-replace 'Version="), 'Workflow must not regex-replace Version= across XML');

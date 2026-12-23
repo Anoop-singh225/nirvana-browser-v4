@@ -20,6 +20,17 @@ namespace NirvanaBrowser
                 string geckoExe = Path.Combine(baseDir, "gecko", "firefox.exe");
                 if (!File.Exists(geckoExe))
                 {
+                    string lowerBase = baseDir.ToLowerInvariant();
+                    if (lowerBase.Contains("\\appdata\\local\\temp\\") && lowerBase.Contains(".zip"))
+                    {
+                        MessageBox.Show(
+                            "Please right-click the ZIP file and select 'Extract All...' before launching NirvanaBrowser.exe.",
+                            "Nirvana Browser",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+                        return;
+                    }
                     MessageBox.Show(
                         "Nirvana Gecko engine binary was not found at:\n" + geckoExe,
                         "Nirvana Browser",
@@ -41,7 +52,9 @@ namespace NirvanaBrowser
                 SeedProfileIfNeeded(templateDir, profileDir, chromeDir, extensionsDir);
 
                 StringBuilder argBuilder = new StringBuilder();
-                argBuilder.Append("-no-remote -profile ");
+                argBuilder.Append("-no-remote -name ");
+                argBuilder.Append(QuoteArg("Nirvana Browser"));
+                argBuilder.Append(" -profile ");
                 argBuilder.Append(QuoteArg(profileDir));
 
                 if (args != null)
@@ -88,7 +101,7 @@ namespace NirvanaBrowser
 
             string templateVersion = File.Exists(templateVersionPath)
                 ? File.ReadAllText(templateVersionPath).Trim()
-                : "4.0.0.0";
+                : "4.0.1.0";
             string profileVersion = File.Exists(profileVersionPath)
                 ? File.ReadAllText(profileVersionPath).Trim()
                 : string.Empty;

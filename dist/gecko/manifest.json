@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Nirvana Browser v4 Core",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Zero-bloat Nirvana AI, Rich Search, Privacy Shield, Workspaces, Deep Focus & Encrypted Vault on Gecko.",
   "browser_specific_settings": {
     "gecko": {
