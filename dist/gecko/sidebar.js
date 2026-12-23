@@ -4,7 +4,8 @@
   const api = typeof browser !== 'undefined' ? browser : chrome;
   const core = globalThis.NirvanaPrivacyCore;
 
-  let settings = { apiBase: 'http://127.0.0.1:8888', apiToken: '', byokProvider: '', byokKey: '' };
+  let settings = { apiBase: 'https://nirvana-edge-api.sanoop6027.workers.dev', apiToken: '', byokProvider: '', byokKey: '' };
+  let deviceId = '';
   let allClips = [];
 
   function sendMsg(payload) {
@@ -117,11 +118,27 @@
   async function streamFromBackend(payload, outEl) {
     const headers = { 'Content-Type': 'application/json' };
     if (settings.apiToken) headers['X-Nirvana-Token'] = settings.apiToken;
+    if (deviceId) headers['X-Nirvana-Device'] = deviceId;
     const res = await fetch(settings.apiBase + '/api/aji/text_stream', {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
     });
+    const remaining = res.headers.get('X-Nirvana-Quota-Remaining');
+    const limit = res.headers.get('X-Nirvana-Quota-Limit');
+    if (remaining !== null && limit !== null) {
+      const badge = document.getElementById('backendBadge');
+      if (badge) badge.textContent = 'AI Left: ' + remaining + '/' + limit;
+    }
+    if (res.status === 429) {
+      let msg = 'Daily free AI limit reached. Add a free Groq/Gemini BYOK key in Popup Settings.';
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.error) msg = errJson.error;
+      } catch (_) {}
+      renderSafeMarkdown(outEl, '- **Quota Reached:** ' + msg);
+      return msg;
+    }
     if (!res.ok || !res.body) throw new Error('Backend HTTP ' + res.status);
 
     const reader = res.body.getReader();
@@ -244,9 +261,10 @@
     const res = await sendMsg({ type: 'getState' });
     if (res && res.state) {
       settings = Object.assign({}, settings, res.state.settings || {});
+      deviceId = res.state.deviceId || '';
       allClips = Array.isArray(res.state.clips) ? res.state.clips : [];
       const badge = document.getElementById('backendBadge');
-      badge.textContent = settings.byokKey ? 'BYOK: ' + settings.byokProvider.toUpperCase() : settings.apiBase.replace(/^https?:\/\//, '');
+      badge.textContent = settings.byokKey ? 'BYOK: ' + settings.byokProvider.toUpperCase() : 'Edge Ready';
       renderClips(document.getElementById('clipFilterInput').value);
     }
   }
@@ -255,43 +273,49 @@
   document.getElementById('tabAji').addEventListener('click', () => setActiveTab('aji'));
   document.getElementById('tabClips').addEventListener('click', () => setActiveTab('clips'));
 
-  document.getElementById('runTldrBtn').addEventListener('click', async () => {
+  async function runStudyMode(mode) {
     const out = document.getElementById('tldrOutput');
-    renderSafeMarkdown(out, 'Reading active page...');
+    renderSafeMarkdown(out, mode === 'quiz' ? 'Generating 3 active-recall flashcards...' : 'Reading active page...');
     const page = await sendMsg({ type: 'getActivePageText' });
     if (!page.ok) {
       renderSafeMarkdown(out, page.error || 'Could not read active tab.');
       return;
     }
 
-    const tldrSys =
-      'You are Nirvana Magic TL;DR. Summarize the webpage in exactly 3 concise Markdown bullet points starting with "- " and **bold** key terms. Never refuse markdown.';
-    const tldrPrompt = 'URL: ' + page.url + '\n\nContent:\n' + String(page.text || '').slice(0, 10000);
+    const sysPrompt = mode === 'quiz'
+      ? 'You are Nirvana Study Coach. Create exactly 3 active-recall Q&A flashcards formatted as "- **Q1:** <question> **A:** <short answer>". Never refuse markdown.'
+      : 'You are Nirvana Magic TL;DR. Summarize the webpage in exactly 3 concise Markdown bullet points starting with "- " and **bold** key terms. Never refuse markdown.';
+    const userPrompt = 'URL: ' + page.url + '\n\nContent:\n' + String(page.text || '').slice(0, 10000);
 
     try {
-      const byokResult = await callByokLlm(tldrSys, tldrPrompt);
+      const byokResult = await callByokLlm(sysPrompt, userPrompt);
       if (byokResult) {
         renderSafeMarkdown(out, byokResult);
         return;
       }
       await streamFromBackend(
         {
-          mode: 'tldr',
-          prompt: 'Summarize this page in 3 concise Markdown bullet points.',
+          mode,
+          prompt: mode === 'quiz'
+            ? 'Generate 3 active-recall flashcards from this page.'
+            : 'Summarize this page in 3 concise Markdown bullet points.',
           context_text: String(page.text || '').slice(0, 12000),
           context_url: page.url,
         },
         out
       );
-    } catch (err) {
+    } catch (_) {
       renderSafeMarkdown(
         out,
-        '- **Backend offline:** Start your Nirvana backend at `' +
+        '- **Backend unreachable:** Check `' +
           settings.apiBase +
-          '` OR set your free Gemini/Groq key in the Popup **Settings** panel.'
+          '` OR set your free Gemini/Groq key in the Popup **Backend** tab.'
       );
     }
-  });
+  }
+
+  document.getElementById('runTldrBtn').addEventListener('click', () => runStudyMode('tldr'));
+  document.getElementById('runQuizBtn').addEventListener('click', () => runStudyMode('quiz'));
 
   document.getElementById('runAjiBtn').addEventListener('click', async () => {
     const q = document.getElementById('ajiPrompt').value.trim();

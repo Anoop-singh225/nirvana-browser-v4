@@ -71,7 +71,7 @@ function buildEdgeManifest() {
   return {
     manifest_version: 3,
     name: 'Nirvana Browser v4 Core',
-    version: '4.0.1',
+    version: '4.0.2',
     description: 'Zero-bloat Nirvana AI, Rich Search, Privacy Shield, Workspaces, Deep Focus & Encrypted Vault — with 100% native Google Sign-In.',
     icons: {
       '16': 'icons/icon.svg',
@@ -124,7 +124,7 @@ function buildGeckoManifest() {
   return {
     manifest_version: 3,
     name: 'Nirvana Browser v4 Core',
-    version: '4.0.1',
+    version: '4.0.2',
     description: 'Zero-bloat Nirvana AI, Rich Search, Privacy Shield, Workspaces, Deep Focus & Encrypted Vault on Gecko.',
     browser_specific_settings: {
       gecko: {

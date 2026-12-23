@@ -50,9 +50,12 @@ const DEFAULT_WORKSPACES = {
   },
 };
 
+const EDGE_API_DEFAULT = 'https://nirvana-edge-api.sanoop6027.workers.dev';
+
 const DEFAULT_STATE = {
+  deviceId: '',
   settings: {
-    apiBase: 'http://127.0.0.1:8888',
+    apiBase: EDGE_API_DEFAULT,
     apiToken: '',
     byokProvider: '',
     byokKey: '',
@@ -119,7 +122,11 @@ async function getState() {
   const base = cloneDefaultState();
   const raw = saved && saved.nirvanaState;
   if (raw && typeof raw === 'object') {
+    base.deviceId = typeof raw.deviceId === 'string' ? raw.deviceId : '';
     base.settings = Object.assign({}, base.settings, raw.settings || {});
+    if (!base.settings.apiBase || base.settings.apiBase === 'http://127.0.0.1:8888') {
+      base.settings.apiBase = EDGE_API_DEFAULT;
+    }
     if (!Array.isArray(base.settings.pausedSites)) base.settings.pausedSites = [];
     base.stats = Object.assign({}, base.stats, raw.stats || {});
     base.activeWorkspace = raw.activeWorkspace && base.workspaces[raw.activeWorkspace] ? raw.activeWorkspace : 'study';
@@ -128,6 +135,12 @@ async function getState() {
     }
     base.focus = Object.assign({}, base.focus, raw.focus || {});
     base.clips = Array.isArray(raw.clips) ? raw.clips : [];
+  }
+  if (!base.deviceId) {
+    base.deviceId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : 'nrv_' + Date.now() + '_' + Math.floor(Math.random() * 1e9);
   }
   stateCache = base;
   return stateCache;
@@ -440,7 +453,7 @@ async function handleMessage(msg) {
     const patch = (msg && msg.patch) || {};
     const prevAdblock = state.settings.adblockEnabled;
     if (typeof patch.apiBase === 'string') {
-      state.settings.apiBase = patch.apiBase.trim().replace(/\/+$/, '') || 'http://127.0.0.1:8888';
+      state.settings.apiBase = patch.apiBase.trim().replace(/\/+$/, '') || EDGE_API_DEFAULT;
     }
     if (typeof patch.apiToken === 'string') state.settings.apiToken = patch.apiToken.trim();
     if (typeof patch.byokProvider === 'string') state.settings.byokProvider = patch.byokProvider.trim();

@@ -101,7 +101,7 @@ namespace NirvanaBrowser
 
             string templateVersion = File.Exists(templateVersionPath)
                 ? File.ReadAllText(templateVersionPath).Trim()
-                : "4.0.1.0";
+                : "4.0.2.0";
             string profileVersion = File.Exists(profileVersionPath)
                 ? File.ReadAllText(profileVersionPath).Trim()
                 : string.Empty;

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'MSIX package version (4-part, e.g. 4.0.1.0)'
+        description: 'MSIX package version (4-part, e.g. 4.0.2.0)'
         required: false
-        default: '4.0.1.0'
+        default: '4.0.2.0'
       publisher:
         description: 'Microsoft Partner Center Publisher CN=...'
         required: false
@@ -103,7 +103,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $stage = "release/msix-staging"
-          $pkgVersion = if ("${{ github.event.inputs.version }}") { "${{ github.event.inputs.version }}" } else { "4.0.1.0" }
+          $pkgVersion = if ("${{ github.event.inputs.version }}") { "${{ github.event.inputs.version }}" } else { "4.0.2.0" }
           $pkgPublisher = if ("${{ github.event.inputs.publisher }}") { "${{ github.event.inputs.publisher }}" } else { "CN=YOUR_PARTNER_CENTER_PUBLISHER_ID" }
 
           New-Item -ItemType Directory -Force -Path "$stage/gecko/defaults/pref" | Out-Null

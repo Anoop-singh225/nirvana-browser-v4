@@ -46,10 +46,13 @@
   </div>
 
   <section id="paneTldr" class="card card-accent" style="display:flex; flex-direction:column; gap:9px;">
-    <div class="muted">Summarizes the active tab into 3 sharp Markdown bullet points.</div>
-    <button id="runTldrBtn" type="button" class="btn btn-primary">✨ Summarize Current Page</button>
+    <div class="muted">Summarize any page into 3 Markdown bullets or generate a 3-question active-recall quiz.</div>
+    <div class="grid-2">
+      <button id="runTldrBtn" type="button" class="btn btn-primary">✨ Summarize</button>
+      <button id="runQuizBtn" type="button" class="btn btn-purple">🧠 3-Q Study Quiz</button>
+    </div>
     <div id="tldrOutput" class="card" style="background:#0a101d;">
-      <span class="muted">Click Summarize to read this page.</span>
+      <span class="muted">Click Summarize or 3-Q Study Quiz to analyze this page.</span>
     </div>
   </section>
 

@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nirvana-edge-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  },
+  "vars": {
+    "DAILY_AI_LIMIT": "25",
+    "DAILY_SEARCH_LIMIT": "80",
+    "SERVICE_VERSION": "4.0.2"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "NIRVANA_KV",
+      "id": "a356f9a5f1b64c519e5f1a6339560770"
+    }
+  ]
+}

@@ -13,8 +13,9 @@
     { name: 'Scholar', icon: '🎓', url: 'https://scholar.google.com/' },
   ];
 
-  let apiBase = 'http://127.0.0.1:8888';
+  let apiBase = 'https://nirvana-edge-api.sanoop6027.workers.dev';
   let apiToken = '';
+  let deviceId = '';
 
   function sendMsg(payload) {
     return new Promise((resolve) => {
@@ -55,8 +56,9 @@
   function renderState(data) {
     if (!data || !data.state) return;
     const st = data.state;
-    apiBase = (st.settings && st.settings.apiBase) || 'http://127.0.0.1:8888';
+    apiBase = (st.settings && st.settings.apiBase) || 'https://nirvana-edge-api.sanoop6027.workers.dev';
     apiToken = (st.settings && st.settings.apiToken) || '';
+    deviceId = st.deviceId || '';
 
     const shieldPill = document.getElementById('shieldPill');
     const ads = (st.stats && st.stats.adsBlocked) || 0;
@@ -197,6 +199,7 @@
     try {
       const headers = {};
       if (apiToken) headers['X-Nirvana-Token'] = apiToken;
+      if (deviceId) headers['X-Nirvana-Device'] = deviceId;
       const res = await fetch(apiBase + '/api/search?q=' + encodeURIComponent(query), { headers });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const payload = await res.json();

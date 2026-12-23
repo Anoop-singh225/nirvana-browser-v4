@@ -133,7 +133,7 @@
       wsGrid.appendChild(btn);
     }
 
-    document.getElementById('cfgApiBase').value = st.settings.apiBase || 'http://127.0.0.1:8888';
+    document.getElementById('cfgApiBase').value = st.settings.apiBase || 'https://nirvana-edge-api.sanoop6027.workers.dev';
     document.getElementById('cfgByokProvider').value = st.settings.byokProvider || '';
     document.getElementById('cfgByokKey').value = st.settings.byokKey || '';
 
