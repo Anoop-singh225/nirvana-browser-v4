@@ -51,6 +51,18 @@ await test('computeInstantWidget evaluates math, units, and rejects code injecti
   assert.equal(computeInstantWidget('42'), null);
 });
 
+await test('GET / returns ok index and endpoint directory', async () => {
+  const env = { NIRVANA_KV: createMockKv(), DAILY_AI_LIMIT: '25', DAILY_SEARCH_LIMIT: '80', SERVICE_VERSION: '4.0.2' };
+  const ctx = createMockCtx();
+  const res = await worker.fetch(new Request('https://nirvana-edge-api.test/'), env, ctx);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.status, 'ok');
+  assert.equal(body.endpoints.health, '/health');
+  assert.equal(body.endpoints.search, '/api/search?q=pytorch');
+  assert.equal(body.endpoints.aiStream, 'POST /api/aji/text_stream');
+});
+
 await test('GET /health returns ok, kvBound, and limits', async () => {
   const env = { NIRVANA_KV: createMockKv(), DAILY_AI_LIMIT: '25', DAILY_SEARCH_LIMIT: '80', SERVICE_VERSION: '4.0.2' };
   const ctx = createMockCtx();

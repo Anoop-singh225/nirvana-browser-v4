@@ -795,6 +795,24 @@ export function createHandler() {
         path: url.pathname,
       });
 
+      if (url.pathname === '/' && request.method === 'GET') {
+        return jsonResponse({
+          status: 'ok',
+          service: 'nirvana-edge-api',
+          version: (env && env.SERVICE_VERSION) || '4.0.2',
+          kvBound: Boolean(env && env.NIRVANA_KV),
+          endpoints: {
+            health: '/health',
+            search: '/api/search?q=pytorch',
+            aiStream: 'POST /api/aji/text_stream',
+          },
+          limits: {
+            dailyAi: getLimitValue(env, 'DAILY_AI_LIMIT', 25),
+            dailySearch: getLimitValue(env, 'DAILY_SEARCH_LIMIT', 80),
+          },
+        });
+      }
+
       if (url.pathname === '/health' && request.method === 'GET') {
         return jsonResponse({
           status: 'ok',
